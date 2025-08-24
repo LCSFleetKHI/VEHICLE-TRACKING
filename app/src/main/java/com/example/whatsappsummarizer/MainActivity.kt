@@ -1,78 +1,74 @@
 package com.example.whatsappsummarizer
 
-import android.content.Intent
 import android.os.Bundle
-import android.provider.Settings
+import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.NotificationManagerCompat
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var summaryTextView: TextView
+    private lateinit var inputEditText: EditText
+    private lateinit var languageSpinner: Spinner
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Create UI programmatically since we can't use XML layouts here
+        // Create UI programmatically
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 48, 48, 48) // A bit of padding
+            setPadding(48, 48, 48, 48)
         }
 
-        val permissionButton = Button(this).apply {
-            text = "Grant Notification Access"
-            setOnClickListener {
-                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            }
+        val inputTextLabel = TextView(this).apply {
+            text = "Paste text to summarize:"
+            textSize = 16f
         }
 
-        val checkPermissionButton = Button(this).apply {
-            text = "Check Permission Status"
-            setOnClickListener {
-                val status = if (isNotificationServiceEnabled()) {
-                    "Notification Listener Permission: ENABLED"
-                } else {
-                    "Notification Listener Permission: DISABLED"
-                }
-                summaryTextView.text = status
-            }
+        inputEditText = EditText(this).apply {
+            hint = "Enter text here"
+            textSize = 14f
         }
+
+        val languageLabel = TextView(this).apply {
+            text = "Select language:"
+            textSize = 16f
+            setPadding(0, 32, 0, 0)
+        }
+
+        languageSpinner = Spinner(this)
+        val languages = arrayOf("English", "Urdu")
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, languages)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        languageSpinner.adapter = adapter
 
         val summarizeButton = Button(this).apply {
-            text = "Generate Dummy Summary"
+            text = "Summarize"
             setOnClickListener {
-                // In a real app, you would get these messages from your listener/database.
-                // This is just a sample to show the summarizer in action.
-                val dummyMessages = listOf(
-                    Message("Alice", "Hey, how's it going?", System.currentTimeMillis(), "Project Group"),
-                    Message("Bob", "Meeting at 5.", System.currentTimeMillis(), "Project Group"),
-                    Message("Alice", "Don't forget the documents!", System.currentTimeMillis(), "Project Group"),
-                    Message("Charlie", "I'll be a bit late.", System.currentTimeMillis(), "Project Group")
-                )
-                val summary = Summarizer.summarizeMessages(dummyMessages)
+                val textToSummarize = inputEditText.text.toString()
+                val selectedLanguage = languageSpinner.selectedItem.toString()
+                val summary = Summarizer.summarizeText(textToSummarize, selectedLanguage)
                 summaryTextView.text = summary
             }
         }
 
         summaryTextView = TextView(this).apply {
-            text = "Press a button to start."
+            text = "Summary will appear here."
             textSize = 16f
-            setPadding(0, 32, 0, 0) // Padding on top
+            setPadding(0, 32, 0, 0)
         }
 
-        layout.addView(permissionButton)
-        layout.addView(checkPermissionButton)
+        layout.addView(inputTextLabel)
+        layout.addView(inputEditText)
+        layout.addView(languageLabel)
+        layout.addView(languageSpinner)
         layout.addView(summarizeButton)
         layout.addView(summaryTextView)
 
         setContentView(layout)
-    }
-
-    private fun isNotificationServiceEnabled(): Boolean {
-        // Check if the notification listener service is enabled for this app
-        return NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
     }
 }
